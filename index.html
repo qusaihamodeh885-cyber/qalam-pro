@@ -1,0 +1,783 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>قلم — أداة التاجر الذكي</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@200;300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --ink:#06080b; --ink2:#0c1018; --ink3:#121821; --ink4:#18202c;
+  --border:#1c2838; --border2:#243347;
+  --dim:#3d5470; --mist:#6b8fad; --paper:#c2d8ed; --snow:#eaf2fb;
+  --gold:#c8923a; --gold2:#e4ae5c; --gold3:#f8cc7a;
+  --gd:rgba(200,146,58,.10); --gd2:rgba(200,146,58,.20);
+  --cyan:#34cef5; --cyd:rgba(52,206,245,.07);
+  --green:#3dc98a; --red:#e05050; --amber:#f09f30;
+  --r:12px; --r2:18px; --r3:26px;
+}
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{font-family:'Readex Pro',sans-serif;background:var(--ink);color:var(--snow);min-height:100vh;overflow-x:hidden}
+body::before{content:'';position:fixed;inset:0;z-index:0;pointer-events:none;
+background:radial-gradient(ellipse 65% 55% at 78% -8%,rgba(200,146,58,.08) 0%,transparent 55%),
+radial-gradient(ellipse 45% 38% at -3% 88%,rgba(52,206,245,.05) 0%,transparent 50%),
+repeating-linear-gradient(0deg,transparent,transparent 47px,rgba(255,255,255,.011) 47px,rgba(255,255,255,.011) 48px),
+repeating-linear-gradient(90deg,transparent,transparent 47px,rgba(255,255,255,.007) 47px,rgba(255,255,255,.007) 48px)}
+::-webkit-scrollbar{width:5px}::-webkit-scrollbar-track{background:var(--ink2)}::-webkit-scrollbar-thumb{background:var(--border2);border-radius:3px}
+
+/* GATE */
+#gate{position:fixed;inset:0;z-index:9000;background:var(--ink);display:flex;align-items:center;justify-content:center;transition:opacity .5s}
+#gate.gone{opacity:0;pointer-events:none}
+.gate-box{background:var(--ink2);border:1px solid var(--border2);border-radius:var(--r3);padding:44px 48px;max-width:460px;width:92%;position:relative;overflow:hidden;box-shadow:0 40px 100px rgba(0,0,0,.6);text-align:center}
+.gate-box::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),var(--gold2),transparent)}
+.gate-logo{width:60px;height:60px;background:linear-gradient(135deg,var(--gold),var(--gold2));border-radius:16px;display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 20px;box-shadow:0 8px 32px rgba(200,146,58,.35)}
+.gate-title{font-size:28px;font-weight:700;color:var(--gold3);margin-bottom:8px}
+.gate-sub{font-size:13px;color:var(--dim);line-height:1.7;margin-bottom:28px}
+.gate-input{width:100%;background:rgba(0,0,0,.25);border:1px solid var(--border);border-radius:var(--r);padding:12px 16px;color:var(--snow);font-family:'JetBrains Mono',monospace;font-size:13px;outline:none;text-align:center;letter-spacing:1px;transition:border-color .2s;margin-bottom:12px}
+.gate-input:focus{border-color:var(--gold)}
+.gate-input::placeholder{color:var(--dim);letter-spacing:0;font-family:'Readex Pro',sans-serif}
+.gate-btn{width:100%;padding:13px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--gold),#9a7020);color:#fff;font-family:'Readex Pro',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .2s}
+.gate-btn:hover{transform:translateY(-2px);box-shadow:0 8px 24px rgba(200,146,58,.4)}
+.gate-btn:disabled{opacity:.5;transform:none;cursor:not-allowed}
+.gate-err{margin-top:10px;font-size:12px;color:var(--red);min-height:18px}
+.gate-note{margin-top:16px;font-size:11px;color:var(--dim);line-height:1.8}
+.gate-note a{color:var(--gold2);text-decoration:none}
+
+/* APP */
+#app{display:none;position:relative;z-index:1;max-width:1060px;margin:0 auto;padding:0 22px 100px}
+#app.on{display:block}
+
+/* TOPBAR */
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:22px 0 18px;border-bottom:1px solid var(--border);margin-bottom:30px}
+.brand{display:flex;align-items:center;gap:10px}
+.bmark{width:38px;height:38px;border-radius:11px;background:linear-gradient(135deg,var(--gold),var(--gold2));display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 4px 16px rgba(200,146,58,.25)}
+.bname{font-size:19px;font-weight:700;color:var(--gold3)}
+.btag{font-size:10px;color:var(--dim);letter-spacing:2px;text-transform:uppercase}
+.tbadge{background:var(--ink3);border:1px solid rgba(61,201,138,.25);border-radius:100px;padding:5px 13px;font-size:11px;color:var(--green);font-family:'JetBrains Mono',monospace}
+
+/* NAV */
+.nav{display:flex;gap:4px;background:var(--ink2);border:1px solid var(--border);border-radius:var(--r2);padding:5px;margin-bottom:28px;overflow-x:auto}
+.ntab{flex:1;min-width:0;border:none;background:transparent;border-radius:var(--r);padding:11px 12px;color:var(--dim);font-family:'Readex Pro',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;white-space:nowrap;display:flex;align-items:center;justify-content:center;gap:6px}
+.ntab .nn{width:18px;height:18px;border-radius:50%;background:var(--border);font-size:10px;font-weight:700;display:flex;align-items:center;justify-content:center;transition:all .2s}
+.ntab:hover{color:var(--mist);background:rgba(255,255,255,.03)}
+.ntab.on{background:var(--ink3);color:var(--snow);border:1px solid var(--border2);box-shadow:0 2px 10px rgba(0,0,0,.3)}
+.ntab.on .nn{background:var(--gold);color:var(--ink)}
+
+/* PANELS */
+.panel{display:none;animation:rise .3s ease}
+.panel.on{display:block}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+
+/* PANEL HEAD */
+.phead{display:flex;align-items:flex-start;gap:14px;margin-bottom:26px}
+.picon{width:50px;height:50px;border-radius:15px;display:flex;align-items:center;justify-content:center;font-size:23px;flex-shrink:0}
+.pi-g{background:var(--gd);border:1px solid var(--gd2)}
+.pi-c{background:var(--cyd);border:1px solid rgba(52,206,245,.15)}
+.pi-n{background:rgba(61,201,138,.08);border:1px solid rgba(61,201,138,.18)}
+.pi-r{background:rgba(224,80,80,.08);border:1px solid rgba(224,80,80,.18)}
+.ptitle{font-size:21px;font-weight:700;color:var(--snow);margin-bottom:4px}
+.psub{font-size:13px;color:var(--dim);line-height:1.5}
+
+/* FORM */
+.field{margin-bottom:18px}
+.flabel{display:flex;align-items:center;gap:6px;font-size:11px;font-weight:700;color:var(--mist);letter-spacing:1px;text-transform:uppercase;margin-bottom:7px}
+.opt{background:var(--border);border-radius:4px;padding:1px 6px;font-size:10px;color:var(--dim);text-transform:none;letter-spacing:0;font-weight:400}
+.finput,.fselect,.ftextarea{width:100%;background:var(--ink2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;color:var(--snow);font-family:'Readex Pro',sans-serif;font-size:14px;outline:none;transition:border-color .18s,box-shadow .18s;resize:vertical}
+.finput::placeholder,.ftextarea::placeholder{color:var(--dim)}
+.finput:focus,.fselect:focus,.ftextarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(200,146,58,.08)}
+.fselect{appearance:none;cursor:pointer}
+.fselect option{background:var(--ink3)}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:560px){.g2{grid-template-columns:1fr}}
+
+/* PILLS */
+.pills{display:flex;flex-wrap:wrap;gap:7px}
+.pill{padding:7px 15px;border-radius:100px;border:1px solid var(--border2);background:transparent;color:var(--dim);font-family:'Readex Pro',sans-serif;font-size:13px;font-weight:500;cursor:pointer;transition:all .18s;user-select:none}
+.pill:hover{border-color:var(--gold);color:var(--paper)}
+.pill.on{background:var(--gd);border-color:var(--gold);color:var(--gold2);font-weight:600}
+
+/* STYLE GRID */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:9px}
+.scard{border:1px solid var(--border2);border-radius:var(--r);background:transparent;padding:13px 8px;text-align:center;cursor:pointer;transition:all .18s;color:var(--dim);font-family:'Readex Pro',sans-serif}
+.scard .si{font-size:21px;display:block;margin-bottom:6px}
+.scard .sl{font-size:11px;font-weight:600}
+.scard:hover{border-color:var(--gold);color:var(--paper);background:rgba(255,255,255,.02)}
+.scard.on{border-color:var(--gold);background:var(--gd);color:var(--gold2)}
+
+/* RUN BTN */
+.runbtn{width:100%;margin-top:22px;padding:14px 24px;border-radius:var(--r);border:none;background:linear-gradient(135deg,var(--gold) 0%,#9a7020 100%);color:#fff;font-family:'Readex Pro',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:all .22s;display:flex;align-items:center;justify-content:center;gap:8px;position:relative;overflow:hidden}
+.runbtn::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,rgba(255,255,255,.1) 0%,transparent 50%);opacity:0;transition:opacity .2s}
+.runbtn:hover::before{opacity:1}
+.runbtn:hover{transform:translateY(-2px);box-shadow:0 8px 28px rgba(200,146,58,.35)}
+.runbtn:active{transform:translateY(0)}
+.runbtn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+
+/* LOADER */
+.loader{display:none;align-items:center;gap:12px;padding:16px 0;color:var(--mist);font-size:13px;margin-top:12px}
+.loader.on{display:flex}
+.spin{width:18px;height:18px;border:2px solid var(--border2);border-top-color:var(--gold);border-radius:50%;animation:spin .65s linear infinite;flex-shrink:0}
+@keyframes spin{to{transform:rotate(360deg)}}
+
+/* OUTPUT */
+.outblock{display:none;margin-top:26px;animation:rise .3s ease}
+.outblock.on{display:block}
+.outbar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px}
+.outlabel{font-size:11px;font-weight:700;color:var(--gold);letter-spacing:2px;text-transform:uppercase}
+.outbar-r{display:flex;gap:7px}
+.cpybtn{padding:5px 12px;border-radius:8px;border:1px solid var(--border2);background:transparent;color:var(--dim);font-family:'Readex Pro',sans-serif;font-size:12px;cursor:pointer;transition:all .18s}
+.cpybtn:hover{border-color:var(--gold);color:var(--gold2)}
+.outbody{background:var(--ink2);border:1px solid var(--border);border-radius:var(--r2);padding:20px 22px;font-size:14px;line-height:2;color:var(--snow);white-space:pre-wrap;word-break:break-word}
+
+/* PRODUCT CARDS */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));gap:12px;margin-top:10px}
+.pcard{background:var(--ink2);border:1px solid var(--border);border-radius:var(--r2);padding:18px;transition:border-color .2s,transform .2s}
+.pcard:hover{border-color:rgba(200,146,58,.35);transform:translateY(-2px)}
+.pchead{display:flex;align-items:flex-start;gap:11px;margin-bottom:11px}
+.pcemoji{font-size:26px;flex-shrink:0;line-height:1;margin-top:2px}
+.pcname{font-size:15px;font-weight:700;color:var(--snow)}
+.pcsub{font-size:12px;color:var(--dim);margin-top:2px}
+.pcdesc{font-size:13px;color:var(--mist);line-height:1.7;margin-bottom:11px}
+.pcprice{display:flex;gap:14px;font-size:12px;color:var(--dim);margin-bottom:11px}
+.pcprice strong{color:var(--paper)}
+.badges{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:11px}
+.bdg{padding:3px 10px;border-radius:100px;font-size:11px;font-weight:700}
+.bg{background:rgba(61,201,138,.1);color:var(--green);border:1px solid rgba(61,201,138,.2)}
+.ba{background:rgba(240,159,48,.1);color:var(--amber);border:1px solid rgba(240,159,48,.2)}
+.br{background:rgba(224,80,80,.1);color:var(--red);border:1px solid rgba(224,80,80,.2)}
+.pchook{background:rgba(52,206,245,.05);border:1px solid rgba(52,206,245,.12);border-radius:9px;padding:9px 12px;font-size:13px;color:var(--cyan);line-height:1.6;margin-bottom:12px}
+.usebtn{width:100%;padding:9px;border-radius:9px;border:1px solid rgba(200,146,58,.22);background:rgba(200,146,58,.05);color:var(--gold2);font-family:'Readex Pro',sans-serif;font-size:13px;font-weight:600;cursor:pointer;transition:all .18s}
+.usebtn:hover{background:rgba(200,146,58,.12);border-color:var(--gold)}
+
+/* IMAGE GRID */
+.imgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:12px}
+.imgcell{border-radius:var(--r2);overflow:hidden;border:1px solid var(--border);background:var(--ink3);aspect-ratio:1;position:relative;cursor:zoom-in;transition:transform .2s}
+.imgcell:hover{transform:scale(1.02)}
+.imgcell img{width:100%;height:100%;object-fit:cover;display:block}
+.imgdl{position:absolute;bottom:8px;left:8px;background:rgba(6,8,11,.82);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.08);color:var(--snow);padding:6px 12px;border-radius:8px;font-size:12px;font-family:'Readex Pro',sans-serif;cursor:pointer;transition:all .18s;text-decoration:none;display:flex;align-items:center;gap:5px}
+.imgdl:hover{background:var(--gold);color:var(--ink)}
+.imgph{width:100%;height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;color:var(--dim);font-size:12px}
+.imgph .big{font-size:26px}
+
+/* PROMPT PREVIEW */
+.promprv{background:rgba(52,206,245,.04);border:1px solid rgba(52,206,245,.12);border-radius:var(--r);padding:11px 14px;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--mist);line-height:1.7;margin-bottom:14px;display:none;word-break:break-word}
+.promprv.on{display:block}
+
+/* STEPPER */
+.stepper{display:flex;gap:7px;align-items:center}
+.stepbtn{width:34px;height:34px;border-radius:9px;border:1px solid var(--border2);background:var(--ink2);color:var(--snow);font-size:16px;cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;flex-shrink:0}
+.stepbtn:hover{border-color:var(--gold);color:var(--gold2)}
+.stepnum{width:46px;height:34px;background:var(--ink2);border:1px solid var(--border);border-radius:9px;color:var(--snow);font-size:14px;font-weight:700;text-align:center;line-height:34px}
+
+/* HISTORY */
+.hist-wrap{margin-top:28px;border-top:1px solid var(--border);padding-top:22px}
+.hist-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
+.hist-title{font-size:13px;font-weight:700;color:var(--mist)}
+.hist-clear{padding:4px 11px;border-radius:7px;border:1px solid var(--border2);background:transparent;color:var(--dim);font-size:11px;cursor:pointer;font-family:'Readex Pro',sans-serif;transition:all .18s}
+.hist-clear:hover{border-color:var(--red);color:var(--red)}
+.hist-list{display:flex;flex-direction:column;gap:8px;max-height:300px;overflow-y:auto}
+.hist-item{background:var(--ink2);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;cursor:pointer;transition:all .18s}
+.hist-item:hover{border-color:var(--gold)}
+.hist-meta{font-size:11px;color:var(--dim);margin-bottom:5px}
+.hist-prev{font-size:13px;color:var(--mist);line-height:1.5;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+
+/* RATE LIMIT */
+.rlwarn{display:none;background:rgba(240,159,48,.08);border:1px solid rgba(240,159,48,.25);border-radius:var(--r);padding:10px 14px;font-size:12px;color:var(--amber);margin-top:10px}
+.rlwarn.on{display:block}
+
+/* TOAST */
+.toast{position:fixed;top:22px;left:50%;transform:translateX(-50%) translateY(-80px);background:var(--green);color:var(--ink);padding:9px 22px;border-radius:100px;font-size:13px;font-weight:700;z-index:9999;transition:transform .3s cubic-bezier(.34,1.56,.64,1);white-space:nowrap}
+.toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="toast" id="toast">✓ تم</div>
+
+<!-- GATE -->
+<div id="gate">
+  <div class="gate-box">
+    <div class="gate-logo">🖊</div>
+    <div class="gate-title">قلم</div>
+    <div class="gate-sub">أداة التاجر الذكي — اكتشف المنتجات الرابحة<br>واكتب إعلاناتك وولّد صورك بالذكاء الاصطناعي</div>
+    <input class="gate-input" id="licInput" type="text" placeholder="أدخل مفتاح الترخيص من Gumroad" autocomplete="off" spellcheck="false">
+    <button class="gate-btn" id="gateBtn" onclick="verifyLicense()">تفعيل الأداة ←</button>
+    <div class="gate-err" id="gateErr"></div>
+    <div class="gate-note">
+      لا تملك ترخيصاً؟ <a href="https://gumroad.com" target="_blank">احصل عليه من Gumroad</a><br>
+      مفتاحك يُحفظ على جهازك ولن تحتاج إدخاله مجدداً.
+    </div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <div class="topbar">
+    <div class="brand">
+      <div class="bmark">🖊</div>
+      <div><div class="bname">قلم</div><div class="btag">أداة التاجر الذكي</div></div>
+    </div>
+    <div class="tbadge" id="licBadge">✓ مُفعَّل</div>
+  </div>
+
+  <nav class="nav">
+    <button class="ntab on" onclick="go(1)"><span class="nn">1</span>🔍 بحث منتج</button>
+    <button class="ntab" onclick="go(2)"><span class="nn">2</span>🎬 برومت فيديو</button>
+    <button class="ntab" onclick="go(3)"><span class="nn">3</span>📢 كابشن</button>
+    <button class="ntab" onclick="go(4)"><span class="nn">4</span>🎨 صور AI</button>
+  </nav>
+
+  <!-- PANEL 1 -->
+  <div class="panel on" id="p1">
+    <div class="phead">
+      <div class="picon pi-g">🔍</div>
+      <div><div class="ptitle">اكتشاف المنتج الرابح</div><div class="psub">حدد معاييرك وسيحلل الذكاء الاصطناعي السوق ويختار لك</div></div>
+    </div>
+    <div class="g2">
+      <div class="field">
+        <div class="flabel">السوق المستهدف</div>
+        <select class="fselect" id="f1m">
+          <option>السوق السعودي 🇸🇦</option>
+          <option>السوق الإماراتي 🇦🇪</option>
+          <option>السوق الكويتي 🇰🇼</option>
+          <option>السوق القطري 🇶🇦</option>
+          <option>السوق البحريني 🇧🇭</option>
+          <option>السوق العُماني 🇴🇲</option>
+          <option>السوق العراقي 🇮🇶</option>
+          <option>السوق الأردني 🇯🇴</option>
+          <option>السوق المصري 🇪🇬</option>
+          <option>السوق المغربي 🇲🇦</option>
+          <option>السوق التونسي 🇹🇳</option>
+          <option>السوق الجزائري 🇩🇿</option>
+          <option>السوق الليبي 🇱🇾</option>
+          <option>السوق السوداني 🇸🇩</option>
+          <option>السوق اليمني 🇾🇪</option>
+          <option>السوق السوري 🇸🇾</option>
+          <option>السوق اللبناني 🇱🇧</option>
+          <option>السوق العربي عموماً 🌍</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="flabel">رأس المال</div>
+        <select class="fselect" id="f1c">
+          <option>أقل من 200 دولار</option>
+          <option>200 – 500 دولار</option>
+          <option>500 – 1000 دولار</option>
+          <option>1000 – 3000 دولار</option>
+          <option>أكثر من 3000 دولار</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">الفئات <span class="opt">اختر واحدة أو أكثر</span></div>
+      <div class="pills" id="cats">
+        <button class="pill on" onclick="tog(this)">تجميل وعناية</button>
+        <button class="pill" onclick="tog(this)">صحة ولياقة</button>
+        <button class="pill" onclick="tog(this)">منزل وديكور</button>
+        <button class="pill" onclick="tog(this)">إلكترونيات</button>
+        <button class="pill" onclick="tog(this)">أطفال</button>
+        <button class="pill" onclick="tog(this)">رياضة</button>
+        <button class="pill" onclick="tog(this)">أزياء</button>
+        <button class="pill" onclick="tog(this)">مطبخ</button>
+        <button class="pill" onclick="tog(this)">حيوانات أليفة</button>
+        <button class="pill" onclick="tog(this)">سيارات</button>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="field">
+        <div class="flabel">الجنس</div>
+        <div class="pills">
+          <button class="pill on" id="ge0" onclick="setOne('ge','الجميع',this)">الجميع</button>
+          <button class="pill" id="ge1" onclick="setOne('ge','نساء',this)">نساء</button>
+          <button class="pill" id="ge2" onclick="setOne('ge','رجال',this)">رجال</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="flabel">نوع المنتج</div>
+        <div class="pills">
+          <button class="pill on" id="pt0" onclick="setOne('pt','أي نوع',this)">الكل</button>
+          <button class="pill" id="pt1" onclick="setOne('pt','يحل مشكلة واضحة',this)">حل مشكلة</button>
+          <button class="pill" id="pt2" onclick="setOne('pt','ترند وفيروسي',this)">ترند</button>
+          <button class="pill" id="pt3" onclick="setOne('pt','يومي متكرر',this)">يومي</button>
+        </div>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">تفاصيل إضافية <span class="opt">اختياري</span></div>
+      <textarea class="ftextarea" id="f1x" rows="2" placeholder="مثال: هامش 3x، مناسب للشحن COD، سهل التصوير..."></textarea>
+    </div>
+    <div class="rlwarn" id="rl1">⚠️ تجاوزت الحد المسموح. انتظر دقيقة.</div>
+    <button class="runbtn" id="b1" onclick="runSearch()">🚀 اكتشف المنتجات الرابحة</button>
+    <div class="loader" id="l1"><div class="spin"></div><span>يُحلل السوق ويختار أفضل المنتجات...</span></div>
+    <div class="outblock" id="o1">
+      <div class="outbar"><div class="outlabel">المنتجات المقترحة</div></div>
+      <div class="pgrid" id="pgrid"></div>
+    </div>
+    <div class="hist-wrap" id="hw1" style="display:none">
+      <div class="hist-head"><div class="hist-title">🕐 آخر عمليات البحث</div><button class="hist-clear" onclick="clearH('search')">مسح الكل</button></div>
+      <div class="hist-list" id="hl1"></div>
+    </div>
+  </div>
+
+  <!-- PANEL 2 -->
+  <div class="panel" id="p2">
+    <div class="phead">
+      <div class="picon pi-c">🎬</div>
+      <div><div class="ptitle">البرومت الإعلاني للفيديو</div><div class="psub">نص مشاهد كامل جاهز للتنفيذ</div></div>
+    </div>
+    <div class="g2">
+      <div class="field"><div class="flabel">اسم المنتج</div><input class="finput" id="f2p" placeholder="مثال: كريم تفتيح البقع"></div>
+      <div class="field"><div class="flabel">المنصة</div>
+        <select class="fselect" id="f2pl">
+          <option>سناب شات</option><option>تيك توك</option><option>انستجرام ريلز</option><option>فيسبوك</option><option>يوتيوب شورتس</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">نوع الفيديو</div>
+      <div class="sgrid" id="vtg">
+        <button class="scard on" data-v="ugc" onclick="selSg('vtg',this)"><span class="si">🎥</span><div class="sl">UGC شخص حقيقي</div></button>
+        <button class="scard" data-v="hook" onclick="selSg('vtg',this)"><span class="si">⚡</span><div class="sl">هوك + فويس</div></button>
+        <button class="scard" data-v="before" onclick="selSg('vtg',this)"><span class="si">🔄</span><div class="sl">قبل / بعد</div></button>
+        <button class="scard" data-v="story" onclick="selSg('vtg',this)"><span class="si">📖</span><div class="sl">قصة عاطفية</div></button>
+        <button class="scard" data-v="demo" onclick="selSg('vtg',this)"><span class="si">🎯</span><div class="sl">ديمو مباشر</div></button>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="field"><div class="flabel">المشكلة</div><input class="finput" id="f2pb" placeholder="مثال: البقع والتصبغ"></div>
+      <div class="field"><div class="flabel">الجمهور</div><input class="finput" id="f2a" placeholder="مثال: نساء 20-35 سنة"></div>
+    </div>
+    <div class="g2">
+      <div class="field">
+        <div class="flabel">اللهجة</div>
+        <div class="pills" id="dlg">
+          <button class="pill on" onclick="selOne('#dlg',this)">خليجية سعودية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">إماراتية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">عراقية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">مصرية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">شامية/أردنية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">مغربية</button>
+          <button class="pill" onclick="selOne('#dlg',this)">فصحى</button>
+        </div>
+      </div>
+      <div class="field">
+        <div class="flabel">المدة</div>
+        <div class="pills" id="drg">
+          <button class="pill" onclick="selOne('#drg',this)">15 ثانية</button>
+          <button class="pill on" onclick="selOne('#drg',this)">30 ثانية</button>
+          <button class="pill" onclick="selOne('#drg',this)">60 ثانية</button>
+        </div>
+      </div>
+    </div>
+    <div class="rlwarn" id="rl2">⚠️ تجاوزت الحد المسموح. انتظر دقيقة.</div>
+    <button class="runbtn" id="b2" onclick="runPrompt()">✍️ اكتب البرومت الإعلاني</button>
+    <div class="loader" id="l2"><div class="spin"></div><span>يُصاغ البرومت...</span></div>
+    <div class="outblock" id="o2">
+      <div class="outbar"><div class="outlabel">البرومت الإعلاني</div><div class="outbar-r"><button class="cpybtn" onclick="cp('o2t')">نسخ</button><button class="cpybtn" onclick="saveH('prompt',document.getElementById('o2t').textContent)">حفظ</button></div></div>
+      <div class="outbody" id="o2t"></div>
+    </div>
+    <div class="hist-wrap" id="hw2" style="display:none">
+      <div class="hist-head"><div class="hist-title">🕐 آخر البرومتات</div><button class="hist-clear" onclick="clearH('prompt')">مسح الكل</button></div>
+      <div class="hist-list" id="hl2"></div>
+    </div>
+  </div>
+
+  <!-- PANEL 3 -->
+  <div class="panel" id="p3">
+    <div class="phead">
+      <div class="picon pi-n">📢</div>
+      <div><div class="ptitle">الكابشن الإعلاني</div><div class="psub">كابشنات احترافية جاهزة للنشر فوراً</div></div>
+    </div>
+    <div class="g2">
+      <div class="field"><div class="flabel">اسم المنتج</div><input class="finput" id="f3p" placeholder="مثال: حزام تنحيف الخصر"></div>
+      <div class="field"><div class="flabel">السعر والعرض</div><input class="finput" id="f3o" placeholder="مثال: 149 ريال + شحن مجاني"></div>
+    </div>
+    <div class="field">
+      <div class="flabel">الفوائد الرئيسية</div>
+      <textarea class="ftextarea" id="f3b" rows="2" placeholder="مثال: يشد الخصر، خفيف، نتائج من أول استخدام"></textarea>
+    </div>
+    <div class="field">
+      <div class="flabel">أسلوب الكابشن</div>
+      <div class="sgrid" id="csg">
+        <button class="scard on" data-c="hype" onclick="selSg('csg',this)"><span class="si">🔥</span><div class="sl">هايب وإثارة</div></button>
+        <button class="scard" data-c="pain" onclick="selSg('csg',this)"><span class="si">💔</span><div class="sl">مشكلة وحل</div></button>
+        <button class="scard" data-c="proof" onclick="selSg('csg',this)"><span class="si">⭐</span><div class="sl">إثبات اجتماعي</div></button>
+        <button class="scard" data-c="scarcity" onclick="selSg('csg',this)"><span class="si">⏰</span><div class="sl">ندرة وعجالة</div></button>
+        <button class="scard" data-c="fomo" onclick="selSg('csg',this)"><span class="si">😱</span><div class="sl">FOMO</div></button>
+        <button class="scard" data-c="story" onclick="selSg('csg',this)"><span class="si">📖</span><div class="sl">قصة شخصية</div></button>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="field"><div class="flabel">المنصة</div>
+        <select class="fselect" id="f3pl"><option>سناب شات</option><option>تيك توك</option><option>انستجرام</option><option>فيسبوك</option><option>واتساب</option></select>
+      </div>
+      <div class="field"><div class="flabel">اللهجة</div>
+        <select class="fselect" id="f3d">
+          <option>خليجية سعودية</option><option>إماراتية</option><option>عراقية</option><option>مصرية</option><option>شامية/أردنية</option><option>مغربية</option><option>فصحى حديثة</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">عدد الكابشنات</div>
+      <div class="stepper">
+        <button class="stepbtn" onclick="adj('capN',-1,1,6)">−</button>
+        <div class="stepnum" id="capN">3</div>
+        <button class="stepbtn" onclick="adj('capN',1,1,6)">+</button>
+      </div>
+    </div>
+    <div class="rlwarn" id="rl3">⚠️ تجاوزت الحد المسموح. انتظر دقيقة.</div>
+    <button class="runbtn" id="b3" onclick="runCaption()">📢 اكتب الكابشنات الإعلانية</button>
+    <div class="loader" id="l3"><div class="spin"></div><span>يُكتب الكابشن...</span></div>
+    <div class="outblock" id="o3">
+      <div class="outbar"><div class="outlabel">الكابشنات الإعلانية</div><div class="outbar-r"><button class="cpybtn" onclick="cp('o3t')">نسخ</button><button class="cpybtn" onclick="saveH('caption',document.getElementById('o3t').textContent)">حفظ</button></div></div>
+      <div class="outbody" id="o3t"></div>
+    </div>
+    <div class="hist-wrap" id="hw3" style="display:none">
+      <div class="hist-head"><div class="hist-title">🕐 آخر الكابشنات</div><button class="hist-clear" onclick="clearH('caption')">مسح الكل</button></div>
+      <div class="hist-list" id="hl3"></div>
+    </div>
+  </div>
+
+  <!-- PANEL 4 -->
+  <div class="panel" id="p4">
+    <div class="phead">
+      <div class="picon pi-r">🎨</div>
+      <div><div class="ptitle">توليد صور المنتج بالذكاء الاصطناعي</div><div class="psub">صور احترافية جاهزة للإعلان · FLUX via Replicate</div></div>
+    </div>
+    <div class="field">
+      <div class="flabel">وصف المنتج</div>
+      <input class="finput" id="f4p" placeholder="مثال: كريم تفتيح بشرة بالكولاجين، عبوة بيضاء وذهبية أنيقة" oninput="buildPrev()">
+    </div>
+    <div class="field">
+      <div class="flabel">نوع الصورة</div>
+      <div class="sgrid" id="isg">
+        <button class="scard on" data-i="hero" onclick="selSg('isg',this);buildPrev()"><span class="si">✨</span><div class="sl">Hero Shot</div></button>
+        <button class="scard" data-i="lifestyle" onclick="selSg('isg',this);buildPrev()"><span class="si">🧖</span><div class="sl">Lifestyle</div></button>
+        <button class="scard" data-i="flat" onclick="selSg('isg',this);buildPrev()"><span class="si">📐</span><div class="sl">Flat Lay</div></button>
+        <button class="scard" data-i="close" onclick="selSg('isg',this);buildPrev()"><span class="si">🔬</span><div class="sl">Close-up</div></button>
+        <button class="scard" data-i="infographic" onclick="selSg('isg',this);buildPrev()"><span class="si">📊</span><div class="sl">إنفوجرافيك</div></button>
+      </div>
+    </div>
+    <div class="g2">
+      <div class="field">
+        <div class="flabel">الأجواء</div>
+        <select class="fselect" id="f4mo" onchange="buildPrev()">
+          <option value="luxury white marble background, soft elegant studio lighting, premium feel">فاخر أبيض / رخامي</option>
+          <option value="dark moody black background, golden rim lighting, luxury shadows">غامق فاخر أسود/ذهبي</option>
+          <option value="fresh natural setting, soft pastel colors, botanical elements, airy light">طازج طبيعي / باستيل</option>
+          <option value="vibrant bold colorful background, energetic pop feel">حيوي وجريء / ألوان</option>
+          <option value="clean minimal white studio, sharp shadows, pure product focus">أبيض نظيف / استوديو</option>
+          <option value="warm desert tones, Arabic aesthetic, amber and sand colors">عربي دافئ / صحراوي</option>
+          <option value="deep ocean blue tones, professional modern, cool lighting">أزرق عصري / احترافي</option>
+        </select>
+      </div>
+      <div class="field">
+        <div class="flabel">النموذج</div>
+        <select class="fselect" id="f4mod">
+          <option value="black-forest-labs/flux-schnell">FLUX Schnell — سريع</option>
+          <option value="black-forest-labs/flux-1.1-pro">FLUX 1.1 Pro — أعلى جودة</option>
+        </select>
+      </div>
+    </div>
+    <div class="field">
+      <div class="flabel">تفاصيل إضافية <span class="opt">اختياري</span></div>
+      <textarea class="ftextarea" id="f4x" rows="2" placeholder="مثال: يد أنثوية تضع الكريم، زهور بيضاء في الخلفية..." oninput="buildPrev()"></textarea>
+    </div>
+    <div class="field">
+      <div class="flabel">عدد الصور</div>
+      <div class="stepper">
+        <button class="stepbtn" onclick="adj('imgN',-1,1,4)">−</button>
+        <div class="stepnum" id="imgN">2</div>
+        <button class="stepbtn" onclick="adj('imgN',1,1,4)">+</button>
+      </div>
+    </div>
+    <div class="promprv" id="promprv"></div>
+    <div class="rlwarn" id="rl4">⚠️ تجاوزت الحد المسموح. انتظر دقيقة.</div>
+    <button class="runbtn" id="b4" onclick="runImages()">🎨 ولّد الصور الآن</button>
+    <div class="loader" id="l4"><div class="spin"></div><span id="l4t">يُرسل الطلب إلى Replicate...</span></div>
+    <div class="outblock" id="o4">
+      <div class="outbar"><div class="outlabel">الصور المُولَّدة</div></div>
+      <div class="imgrid" id="imgrid"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let TOKEN = '';
+let gender = 'الجميع', ptype = 'أي نوع';
+
+const istyleP = {
+  hero:'professional hero shot product photography, product centered on surface, dramatic studio lighting, ultra-sharp focus, commercial quality, 8k',
+  lifestyle:'lifestyle photography, person using the product in a beautiful natural setting, authentic warm light',
+  flat:'flat lay overhead photography, perfectly styled, minimal props, clean aesthetic',
+  close:'extreme macro close-up, incredible surface detail, shallow depth of field, premium texture',
+  infographic:'clean product infographic style, elegant minimal layout, modern design'
+};
+const vtypeP = {
+  ugc:'فيديو UGC — شخص حقيقي يستخدم المنتج ويتحدث أمام الكاميرا بصدق',
+  hook:'هوك + فويس أوفر — نص مسموع قوي فوق مشاهد المنتج',
+  before:'قبل / بعد — مقارنة واضحة ومقنعة للنتائج',
+  story:'قصة عاطفية — مشكلة حقيقية وكيف حلّها المنتج',
+  demo:'ديمو مباشر — عرض كيفية عمل المنتج خطوة بخطوة'
+};
+const cstyleP = {
+  hype:'هايب وإثارة — طاقة عالية وإيموجي وجو تشويقي',
+  pain:'مشكلة وحل — يبدأ بالألم ثم يقدم الحل',
+  proof:'إثبات اجتماعي — أرقام ومراجعات موثوقة',
+  scarcity:'ندرة وعجالة — كمية محدودة وعرض ينتهي',
+  fomo:'FOMO — الناس يشترون الآن',
+  story:'قصة شخصية — تجربة واقعية'
+};
+
+window.onload = () => {
+  const k = localStorage.getItem('qlm_key');
+  const t = localStorage.getItem('qlm_token');
+  if (k && t) { TOKEN = t; activateApp(k); }
+  document.getElementById('licInput').addEventListener('keydown', e => { if(e.key==='Enter') verifyLicense(); });
+  renderAllHist();
+};
+
+async function verifyLicense() {
+  const key = document.getElementById('licInput').value.trim();
+  if (!key) { document.getElementById('gateErr').textContent = 'أدخل مفتاح الترخيص'; return; }
+  const btn = document.getElementById('gateBtn');
+  btn.disabled = true; btn.textContent = 'جاري التحقق...';
+  document.getElementById('gateErr').textContent = '';
+  try {
+    const r = await fetch('/api/verify-license', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ licenseKey: key })
+    });
+    const d = await r.json();
+    if (d.valid) {
+      TOKEN = d.token;
+      localStorage.setItem('qlm_key', key);
+      localStorage.setItem('qlm_token', TOKEN);
+      activateApp(key, d.email);
+    } else {
+      document.getElementById('gateErr').textContent = d.error || 'مفتاح غير صحيح';
+      btn.disabled = false; btn.textContent = 'تفعيل الأداة ←';
+    }
+  } catch(e) {
+    document.getElementById('gateErr').textContent = 'خطأ في الاتصال';
+    btn.disabled = false; btn.textContent = 'تفعيل الأداة ←';
+  }
+}
+
+function activateApp(key, email) {
+  const gate = document.getElementById('gate');
+  gate.classList.add('gone');
+  setTimeout(() => gate.style.display='none', 600);
+  document.getElementById('app').classList.add('on');
+  const em = email || localStorage.getItem('qlm_email') || '';
+  if (em) { localStorage.setItem('qlm_email', em); document.getElementById('licBadge').textContent = '✓ ' + em.split('@')[0]; }
+  renderAllHist();
+}
+
+function go(n) {
+  document.querySelectorAll('.panel').forEach((p,i) => p.classList.toggle('on', i===n-1));
+  document.querySelectorAll('.ntab').forEach((t,i) => t.classList.toggle('on', i===n-1));
+}
+function tog(el) { el.classList.toggle('on'); }
+function selOne(sel, el) { document.querySelectorAll(sel+' .pill').forEach(p=>p.classList.remove('on')); el.classList.add('on'); }
+function setOne(prefix, val, el) {
+  if(prefix==='ge') gender=val; if(prefix==='pt') ptype=val;
+  document.querySelectorAll('[id^='+prefix+']').forEach(e=>e.classList.remove('on')); el.classList.add('on');
+}
+function selSg(gid, el) { document.querySelectorAll('#'+gid+' .scard').forEach(s=>s.classList.remove('on')); el.classList.add('on'); }
+function adj(id, d, min, max) {
+  const el = document.getElementById(id);
+  el.textContent = Math.min(max, Math.max(min, parseInt(el.textContent)+d));
+  if(id==='imgN') buildPrev();
+}
+
+const gv = id => document.getElementById(id).value.trim();
+const getSg = id => document.querySelector('#'+id+' .on')?.dataset;
+function setLoad(n, on) { document.getElementById('l'+n).classList.toggle('on',on); document.getElementById('b'+n).disabled=on; }
+function showOut(n) { document.getElementById('o'+n).classList.add('on'); }
+
+function toast(msg) {
+  const t = document.getElementById('toast'); t.textContent=msg; t.classList.add('on');
+  setTimeout(()=>t.classList.remove('on'), 2500);
+}
+function cp(id) { navigator.clipboard.writeText(document.getElementById(id).textContent); toast('✓ تم النسخ'); }
+
+const rlMap = {};
+function checkRL(key, max=8, ms=60000) {
+  const now = Date.now();
+  if (!rlMap[key] || now-rlMap[key].start>ms) { rlMap[key]={count:1,start:now}; return false; }
+  if (rlMap[key].count>=max) return true;
+  rlMap[key].count++; return false;
+}
+
+async function callGroq(prompt, system='') {
+  const r = await fetch('/api/groq', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ prompt, system, token: TOKEN })
+  });
+  const d = await r.json();
+  if (d.error) throw new Error(d.error);
+  return d.text;
+}
+
+async function runSearch() {
+  if (checkRL('search')) { document.getElementById('rl1').classList.add('on'); return; }
+  document.getElementById('rl1').classList.remove('on');
+  const cats = [...document.querySelectorAll('#cats .on')].map(e=>e.textContent).join('، ');
+  if (!cats) { toast('⚠️ اختر فئة واحدة'); return; }
+  setLoad(1,true);
+  const prompt = `أنت خبير دروبشيبينج في السوق العربي. اقترح 3 منتجات رابحة:
+- السوق: ${gv('f1m')}
+- رأس المال: ${gv('f1c')}
+- الفئات: ${cats}
+- الجنس: ${gender}
+- نوع المنتج: ${ptype}
+${gv('f1x')?'- ملاحظات: '+gv('f1x'):''}
+أعطني JSON فقط:
+{"products":[{"name":"","emoji":"","desc":"وصف مقنع بجملتين","problem":"المشكلة التي يحلها","sourcingCost":"تكلفة التوريد","targetPrice":"سعر البيع","competition":"منخفضة|متوسطة|عالية","demand":"قوية|متوسطة|ضعيفة","margin":"ممتاز|جيد|متوسط","hook":"هوك إعلاني قصير"}]}`;
+  try {
+    const raw = await callGroq(prompt, 'أنت خبير دروبشيبينج. أجب بـ JSON فقط.');
+    const json = JSON.parse(raw.replace(/```json|```/g,'').trim());
+    renderProds(json.products); showOut(1);
+    saveH('search', JSON.stringify(json.products)); renderAllHist();
+  } catch(e) { toast('❌ '+e.message); }
+  setLoad(1,false);
+}
+
+const sc = v => ({'منخفضة':'bg','قوية':'bg','ممتاز':'bg','متوسطة':'ba','جيد':'ba','عالية':'br','ضعيفة':'br','متوسط':'ba'})[v]||'ba';
+
+function renderProds(prods) {
+  document.getElementById('pgrid').innerHTML = prods.map(p=>`
+    <div class="pcard">
+      <div class="pchead"><div class="pcemoji">${p.emoji}</div><div><div class="pcname">${p.name}</div><div class="pcsub">${p.problem}</div></div></div>
+      <div class="pcdesc">${p.desc}</div>
+      <div class="pcprice"><span>📦 <strong>${p.sourcingCost}</strong></span><span>🏷️ <strong>${p.targetPrice}</strong></span></div>
+      <div class="badges"><span class="bdg ${sc(p.competition)}">منافسة ${p.competition}</span><span class="bdg ${sc(p.demand)}">طلب ${p.demand}</span><span class="bdg ${sc(p.margin)}">هامش ${p.margin}</span></div>
+      <div class="pchook">⚡ ${p.hook}</div>
+      <button class="usebtn" onclick="applyProd('${p.name.replace(/'/g,"\\'")}','${p.problem.replace(/'/g,"\\'")}')">استخدم في الخطوات التالية ←</button>
+    </div>`).join('');
+}
+
+function applyProd(name, prob) {
+  document.getElementById('f2p').value=name; document.getElementById('f2pb').value=prob;
+  document.getElementById('f3p').value=name; document.getElementById('f4p').value=name;
+  buildPrev(); toast('✓ تم تطبيق: '+name); setTimeout(()=>go(2),600);
+}
+
+async function runPrompt() {
+  if (checkRL('prompt')) { document.getElementById('rl2').classList.add('on'); return; }
+  document.getElementById('rl2').classList.remove('on');
+  const prod = gv('f2p'); if (!prod) { toast('⚠️ أدخل اسم المنتج'); return; }
+  const vtype = getSg('vtg')?.v||'ugc';
+  const dlct = document.querySelector('#dlg .on')?.textContent||'خليجية سعودية';
+  const dur = document.querySelector('#drg .on')?.textContent||'30 ثانية';
+  setLoad(2,true);
+  const prompt = `اكتب برومت فيديو إعلاني كامل:
+- المنتج: ${prod} | المنصة: ${gv('f2pl')} | النوع: ${vtypeP[vtype]}
+- المشكلة: ${gv('f2pb')||'غير محددة'} | الجمهور: ${gv('f2a')||'عام'}
+- اللهجة: ${dlct} | المدة: ${dur}
+يشمل: 🎬 الهوك (3 ثوانٍ) · 📹 تسلسل المشاهد بالتوقيتات · 🎤 نص الفويس أوفر باللهجة · 🎵 الموسيقى · 📱 توجيهات التصوير · ⚡ الـ CTA`;
+  try {
+    const r = await callGroq(prompt, 'أنت كاتب نصوص إعلانية فيديو متخصص في الدروبشيبينج العربي.');
+    document.getElementById('o2t').textContent=r; showOut(2);
+  } catch(e) { toast('❌ '+e.message); }
+  setLoad(2,false);
+}
+
+async function runCaption() {
+  if (checkRL('caption')) { document.getElementById('rl3').classList.add('on'); return; }
+  document.getElementById('rl3').classList.remove('on');
+  const prod = gv('f3p'); if (!prod) { toast('⚠️ أدخل اسم المنتج'); return; }
+  const ctype = getSg('csg')?.c||'hype';
+  const count = parseInt(document.getElementById('capN').textContent);
+  setLoad(3,true);
+  const prompt = `اكتب ${count} كابشن إعلاني مختلف:
+- المنتج: ${prod} | العرض: ${gv('f3o')||'غير محدد'} | الفوائد: ${gv('f3b')||'غير محددة'}
+- المنصة: ${gv('f3pl')} | الأسلوب: ${cstyleP[ctype]} | اللهجة: ${gv('f3d')}
+لكل كابشن: ابدأ بـ ══ كابشن [N] ══ · سطر أول يوقف التمرير · إيموجي ذكي · CTA قوي`;
+  try {
+    const r = await callGroq(prompt, 'أنت كاتب محتوى إعلاني متخصص في الدروبشيبينج العربي.');
+    document.getElementById('o3t').textContent=r; showOut(3);
+  } catch(e) { toast('❌ '+e.message); }
+  setLoad(3,false);
+}
+
+function buildPrev() {
+  const prod=document.getElementById('f4p').value.trim();
+  const mood=document.getElementById('f4mo').value;
+  const extra=document.getElementById('f4x').value.trim();
+  const ist=getSg('isg')?.i||'hero';
+  const el=document.getElementById('promprv');
+  if (!prod) { el.classList.remove('on'); return; }
+  const p=`${prod}, ${istyleP[ist]}, ${mood}${extra?', '+extra:''}, photorealistic, ultra high quality, professional advertising photography, no text, no watermark`;
+  el.textContent='🔤 '+p; el.classList.add('on'); el._p=p;
+}
+
+async function runImages() {
+  if (checkRL('image',4)) { document.getElementById('rl4').classList.add('on'); return; }
+  document.getElementById('rl4').classList.remove('on');
+  const prod=document.getElementById('f4p').value.trim();
+  if (!prod) { toast('⚠️ أدخل وصف المنتج'); return; }
+  buildPrev();
+  const prompt=document.getElementById('promprv')._p;
+  const model=document.getElementById('f4mod').value;
+  const count=parseInt(document.getElementById('imgN').textContent);
+  setLoad(4,true);
+  document.getElementById('imgrid').innerHTML=Array(count).fill(0).map((_,i)=>`<div class="imgcell" id="ic${i}"><div class="imgph"><div class="big">⏳</div><div>صورة ${i+1}</div></div></div>`).join('');
+  showOut(4);
+  for (let i=0; i<count; i++) {
+    document.getElementById('l4t').textContent=`يُولّد الصورة ${i+1} من ${count}...`;
+    try {
+      const r1=await fetch('/api/replicate',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,model,token:TOKEN})});
+      const d1=await r1.json();
+      if (d1.error) throw new Error(d1.error);
+      const url=await pollImg(d1.predictionId);
+      document.getElementById('ic'+i).innerHTML=`<img src="${url}" alt="صورة ${i+1}" loading="lazy"><a href="${url}" target="_blank" class="imgdl">⬇ تحميل</a>`;
+    } catch(e) {
+      document.getElementById('ic'+i).innerHTML=`<div class="imgph"><div class="big">⚠️</div><div style="font-size:11px;padding:8px;text-align:center">${e.message}</div></div>`;
+    }
+  }
+  setLoad(4,false);
+}
+
+async function pollImg(id) {
+  for (let i=0; i<45; i++) {
+    await new Promise(r=>setTimeout(r,2200));
+    const r=await fetch(`/api/replicate-poll?id=${id}&token=${encodeURIComponent(TOKEN)}`);
+    const d=await r.json();
+    if (d.status==='succeeded') return d.url;
+    if (d.status==='failed') throw new Error(d.error||'فشل التوليد');
+  }
+  throw new Error('انتهت مهلة الانتظار');
+}
+
+/* HISTORY */
+function saveH(type, content) {
+  const key='qlm_h_'+type;
+  let arr=JSON.parse(localStorage.getItem(key)||'[]');
+  arr.unshift({content,date:new Date().toLocaleString('ar'),id:Date.now()});
+  if(arr.length>10) arr=arr.slice(0,10);
+  localStorage.setItem(key,JSON.stringify(arr));
+  renderAllHist(); toast('✓ تم الحفظ');
+}
+function clearH(type) { localStorage.removeItem('qlm_h_'+type); renderAllHist(); }
+function renderAllHist() {
+  renderH('search','hl1','hw1',item=>{try{return JSON.parse(item.content).map(p=>p.emoji+' '+p.name).join(' · ');}catch{return item.content.slice(0,80);}},item=>{try{renderProds(JSON.parse(item.content));showOut(1);}catch{}});
+  renderH('prompt','hl2','hw2',item=>item.content.slice(0,100),item=>{document.getElementById('o2t').textContent=item.content;showOut(2);});
+  renderH('caption','hl3','hw3',item=>item.content.slice(0,100),item=>{document.getElementById('o3t').textContent=item.content;showOut(3);});
+}
+function renderH(type,listId,wrapId,preview,onClick) {
+  const arr=JSON.parse(localStorage.getItem('qlm_h_'+type)||'[]');
+  const wrap=document.getElementById(wrapId);
+  if(!arr.length){wrap.style.display='none';return;}
+  wrap.style.display='block';
+  if(!window._hd) window._hd={};
+  window._hd[type]={arr,onClick};
+  document.getElementById(listId).innerHTML=arr.map((item,i)=>`<div class="hist-item" onclick="loadH('${type}',${i})"><div class="hist-meta">📅 ${item.date}</div><div class="hist-prev">${preview(item)}</div></div>`).join('');
+}
+function loadH(type,idx) { const d=window._hd?.[type]; if(!d) return; d.onClick(d.arr[idx]); toast('✓ تم التحميل'); }
+</script>
+</body>
+</html>
